@@ -43,3 +43,16 @@ h2.in .hl{animation:up .7s cubic-bezier(.2,.8,.2,1) backwards}
 /* keep the background above any page colour, and text above it */
 #bg{z-index:0}
 main{z-index:1}
+#bell{position:fixed;top:.7rem;right:1rem;z-index:7;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#f5eedd;color:var(--ink);cursor:pointer;animation:ring 2.4s ease-in-out infinite;transform-origin:50% 0}
+#bell b{position:absolute;top:-4px;right:-4px;min-width:20px;border-radius:10px;background:#c0392b;color:#fff;font:600 12px/20px sans-serif}
+#toast{position:fixed;right:1rem;top:4.2rem;z-index:7;text-align:left;font:inherit;color:var(--ink);background:#f5eedd;border:1px solid var(--line);border-left:4px solid var(--red);padding:.6rem 1rem;max-width:min(18rem,80vw);cursor:pointer;box-shadow:0 10px 30px #0002;animation:slide .6s cubic-bezier(.2,.8,.2,1) 1s backwards}
+#toast small{display:block;color:var(--red)}
+.note.fresh{border-left:4px solid var(--red)}
+.note.fresh::after{content:"New";float:right;color:var(--red);font-size:.85rem}
+@keyframes ring{0%,70%,100%{rotate:0deg}75%{rotate:14deg}80%{rotate:-12deg}85%{rotate:8deg}90%{rotate:-4deg}}
+@keyframes slide{from{opacity:0;translate:120% 0}}
+@media(prefers-reduced-motion:reduce){#bell,#toast{animation:none}}
+#recent{scroll-margin-top:3.5rem;margin-top:2rem}
+.note.fresh{position:relative;padding-right:3.6rem}
+.note.fresh::after{float:none;position:absolute;top:.7rem;right:1rem}
+#brand{background:#efe6d2cc;padding:0 .4rem;margin-left:-.4rem}
