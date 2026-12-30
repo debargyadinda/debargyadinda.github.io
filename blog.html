@@ -9,10 +9,39 @@
 <meta name="description" content="Occasional mathematical essays, derivations and research notes by Debargya Dinda.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <link rel="stylesheet" href="style.css?v=8">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
+<style>
+/* A small interactive notebook figure; scoped so the site stylesheet stays untouched. */
+.simplex-lab{--sl-ink:#2b241a;--sl-red:#7a2e1d;--sl-line:#cbbd9c;margin:2.2rem 0 2.5rem;border:1px solid var(--sl-line);background:rgba(245,238,221,.88);box-shadow:3px 4px 0 rgba(74,57,37,.08);}
+.simplex-lab *{box-sizing:border-box}
+.simplex-lab .sl-top{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.8rem 1rem;border-bottom:1px solid var(--sl-line);font-size:.83rem;letter-spacing:.04em;color:#6b5f4b}
+.simplex-lab .sl-kicker{font-variant:small-caps;letter-spacing:.12em}
+.simplex-lab button{font:inherit;color:var(--sl-red);background:transparent;border:1px solid var(--sl-line);padding:.28rem .65rem;cursor:pointer}
+.simplex-lab button:hover,.simplex-lab button:focus-visible{background:#eadcc1;outline:1px solid var(--sl-red)}
+.simplex-lab .sl-stage{position:relative;height:clamp(290px,48vw,440px);background:linear-gradient(155deg,rgba(255,252,243,.62),rgba(232,219,194,.36));border-bottom:1px solid var(--sl-line);touch-action:pan-y}
+.simplex-lab canvas{width:100%;height:100%;display:block;margin:0;aspect-ratio:auto;outline:none;touch-action:none}
+.simplex-lab .sl-hint{position:absolute;left:1rem;bottom:.65rem;pointer-events:none;color:#76684f;font-size:.82rem;font-style:italic;background:#f4ead6c9;padding:.12rem .42rem}
+.simplex-lab .sl-controls{display:grid;grid-template-columns:1.15fr 1fr;gap:.8rem 1.3rem;padding:1rem}
+.simplex-lab .sl-control{min-width:0}
+.simplex-lab .sl-control label{display:flex;justify-content:space-between;gap:.5rem;align-items:baseline;font-size:.93rem}
+.simplex-lab output{font-variant-numeric:tabular-nums;color:var(--sl-red);white-space:nowrap}
+.simplex-lab input[type=range]{display:block;width:100%;accent-color:var(--sl-red);margin:.45rem 0 .15rem;cursor:pointer}
+.simplex-lab .sl-check{display:flex;gap:.55rem;align-items:flex-start;font-size:.9rem;line-height:1.35}
+.simplex-lab .sl-check input{accent-color:var(--sl-red);margin-top:.28rem}
+.simplex-lab .sl-readout{padding:.8rem 1rem 1rem;border-top:1px dashed var(--sl-line);font-size:.92rem;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 1rem}
+.simplex-lab .sl-equation{font-family:Georgia,'Times New Roman',serif;font-size:1.15rem;color:var(--sl-ink)}
+.simplex-lab .sl-note{color:#6b5f4b;font-size:.83rem;font-style:italic}
+.simplex-lab .sl-fallback{padding:2rem;color:#6b5f4b}
+@media(max-width:560px){.simplex-lab .sl-controls{grid-template-columns:1fr}.simplex-lab .sl-stage{height:320px}.simplex-lab .sl-top{align-items:flex-start}}
+@media(prefers-reduced-motion:reduce){.simplex-lab *{scroll-behavior:auto!important}}
+</style>
 </head>
 <body>
 <main style="max-width:48rem">
@@ -79,10 +108,110 @@ function renderMarkdown(target,source){
  const template=document.createElement("template");
  template.innerHTML=DOMPurify.sanitize(marked.parse(protectedSource));
  insertMathPlaceholders(template.content,math);
+ const marker="[[ORDERED_SIMPLEX_3D]]";
+ for(const p of [...template.content.querySelectorAll("p")]){
+  if(p.textContent.trim()===marker) p.replaceWith(makeOrderedSimplexWidget());
+ }
  target.replaceChildren(template.content);
  renderMathInElement(target,{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}],throwOnError:false});
  for(const a of target.querySelectorAll('a[href^="http"]')){a.target="_blank";a.rel="noopener noreferrer";}
+ for(const widget of target.querySelectorAll("[data-ordered-simplex]")) mountOrderedSimplex(widget);
 }
+function makeOrderedSimplexWidget(){
+ const box=document.createElement("section");box.className="simplex-lab";box.setAttribute("data-ordered-simplex","");
+ box.innerHTML=`
+  <div class="sl-top"><span class="sl-kicker">Geometry in three variables · n = 3</span><button type="button" data-reset>reset view</button></div>
+  <div class="sl-stage"><canvas aria-label="Interactive three-dimensional view of the ordered simplex zero less than or equal to s three less than or equal to s two less than or equal to s one less than or equal to t" tabindex="0"></canvas><span class="sl-hint">drag to turn · scroll to zoom · touch works too</span></div>
+  <div class="sl-controls">
+   <div class="sl-control"><label for="sl-t">Time horizon <output data-t-out>t = 1.00</output></label><input data-t id="sl-t" type="range" min="0.60" max="1.60" step="0.05" value="1"></div>
+   <div class="sl-control"><label class="sl-check"><input data-all type="checkbox"><span>Show the other five orderings, filling the cube</span></label><label class="sl-check" style="margin-top:.6rem"><input data-point type="checkbox" checked><span>Show a sample point and its coordinates</span></label></div>
+   <div class="sl-control"><label for="sl-s1">s₁ / t <output data-s1-out>0.78</output></label><input data-s1 id="sl-s1" type="range" min="0" max="1" step="0.01" value="0.78"></div>
+   <div class="sl-control"><label for="sl-s2">s₂ / t <output data-s2-out>0.49</output></label><input data-s2 id="sl-s2" type="range" min="0" max="0.78" step="0.01" value="0.49"></div>
+   <div class="sl-control"><label for="sl-s3">s₃ / t <output data-s3-out>0.22</output></label><input data-s3 id="sl-s3" type="range" min="0" max="0.49" step="0.01" value="0.22"></div>
+  </div>
+  <div class="sl-readout"><span class="sl-equation" data-volume>Vol(ordered region) = t³ / 3! = 0.1667</span><span class="sl-note" data-coords>0 ≤ s₃ ≤ s₂ ≤ s₁ ≤ t</span></div>
+ `;
+ return box;
+}
+async function mountOrderedSimplex(root){
+ const canvas=root.querySelector("canvas"),stage=root.querySelector(".sl-stage");
+ const say=text=>{const f=document.createElement("p");f.className="sl-fallback";f.textContent=text;stage.replaceChildren(f)};
+ try{
+  const THREE=await import("three");
+  const {OrbitControls}=await import("three/addons/controls/OrbitControls.js");
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(37,1,.01,40);camera.position.set(2.35,1.85,2.55);
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer.setClearColor(0x000000,0);
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.dampingFactor=.075;controls.minDistance=1.5;controls.maxDistance=6;controls.target.set(.48,.48,.48);
+  scene.add(new THREE.HemisphereLight(0xfff7e8,0x8c7960,2.0));
+  const key=new THREE.DirectionalLight(0xffffff,1.65);key.position.set(2.4,3.2,2.1);scene.add(key);
+  const model=new THREE.Group();scene.add(model);
+  const brown=0x493c2a,red=0x7a2e1d,lineMat=new THREE.LineBasicMaterial({color:brown,transparent:true,opacity:.64});
+  // Cube outline: the ambient box against which the six ordering chambers are compared.
+  const corners=[[0,0,0],[1,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,1],[1,1,1],[0,1,1]];
+  const edgePairs=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  const cubePts=[];for(const [a,b] of edgePairs)cubePts.push(...corners[a],...corners[b]);
+  const cubeGeom=new THREE.BufferGeometry();cubeGeom.setAttribute("position",new THREE.Float32BufferAttribute(cubePts,3));model.add(new THREE.LineSegments(cubeGeom,lineMat));
+  // A light rear grid gives depth without turning the figure into a glossy illustration.
+  const gridMat=new THREE.LineBasicMaterial({color:0xcbbd9c,transparent:true,opacity:.42});
+  const gridPts=[];for(let i=1;i<5;i++){const q=i/5;gridPts.push(0,q,0,1,q,0,q,0,0,q,1,0,0,0,q,0,1,q);}
+  const gridGeom=new THREE.BufferGeometry();gridGeom.setAttribute("position",new THREE.Float32BufferAttribute(gridPts,3));model.add(new THREE.LineSegments(gridGeom,gridMat));
+  const perms=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]];
+  function tetGeometry(order){
+   const v0=[0,0,0],v1=[0,0,0],v2=[0,0,0],v3=[1,1,1];v1[order[0]]=1;v2[order[0]]=1;v2[order[1]]=1;
+   const verts=[v0,v1,v2,v3];const idx=[0,2,1,0,1,3,0,3,2,1,2,3];
+   const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(verts.flat(),3));g.setIndex(idx);g.computeVertexNormals();return g;
+  }
+  const chamberColors=[0x7a2e1d,0xa88b66,0xb7a17f,0x98866d,0xc0ad8b,0x8e7961];
+  const chambers=[];
+  perms.forEach((order,i)=>{
+   const geom=tetGeometry(order);
+   const mesh=new THREE.Mesh(geom,new THREE.MeshPhongMaterial({color:chamberColors[i],transparent:true,opacity:i===0?.24:.095,side:THREE.DoubleSide,depthWrite:false,shininess:10}));
+   mesh.visible=(i===0);model.add(mesh);
+   const outline=new THREE.LineSegments(new THREE.EdgesGeometry(geom),new THREE.LineBasicMaterial({color:i===0?red:0x9a896d,transparent:true,opacity:i===0?.9:.25}));outline.visible=(i===0);model.add(outline);
+   chambers.push({mesh,outline});
+  });
+  // Coordinate axes and serif labels are drawn in-scene, rather than baked into an image.
+  const axes=[[1,0,0,"s₁"],[0,1,0,"s₂"],[0,0,1,"s₃"]];
+  for(const [x,y,z,label] of axes){
+   const dir=new THREE.Vector3(x,y,z);model.add(new THREE.ArrowHelper(dir,new THREE.Vector3(0,0,0),1.17,red,.065,.035));
+   const c=document.createElement("canvas");c.width=160;c.height=72;const ctx=c.getContext("2d");ctx.clearRect(0,0,160,72);ctx.fillStyle="#2b241a";ctx.font="48px Georgia, serif";ctx.fillText(label,12,53);
+   const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));sprite.scale.set(.35,.16,1);sprite.position.set(x*1.31+(x===0?.02:0),y*1.31+(y===0?.02:0),z*1.31+(z===0?.02:0));model.add(sprite);
+  }
+  // A movable point and its projections make the inequalities tangible.
+  const sample=new THREE.Group();model.add(sample);
+  const dot=new THREE.Mesh(new THREE.SphereGeometry(.023,18,14),new THREE.MeshPhongMaterial({color:red,shininess:18}));sample.add(dot);
+  const dashMat=new THREE.LineDashedMaterial({color:red,dashSize:.025,gapSize:.018,transparent:true,opacity:.78});
+  const projections=[];for(let i=0;i<3;i++){const g=new THREE.BufferGeometry();const l=new THREE.Line(g,dashMat);sample.add(l);projections.push(l)}
+  function setLine(line,pts){line.geometry.dispose();line.geometry=new THREE.BufferGeometry().setFromPoints(pts.map(p=>new THREE.Vector3(...p)));line.computeLineDistances();}
+  const input={t:root.querySelector("[data-t]"),s1:root.querySelector("[data-s1]"),s2:root.querySelector("[data-s2]"),s3:root.querySelector("[data-s3]")};
+  const out={t:root.querySelector("[data-t-out]"),s1:root.querySelector("[data-s1-out]"),s2:root.querySelector("[data-s2-out]"),s3:root.querySelector("[data-s3-out]"),volume:root.querySelector("[data-volume]"),coords:root.querySelector("[data-coords]")};
+  const all=root.querySelector("[data-all]"),pointToggle=root.querySelector("[data-point]");let t=1;
+  function update(){
+   t=Number(input.t.value);model.scale.setScalar(t);out.t.textContent=`t = ${t.toFixed(2)}`;
+   const a=Number(input.s1.value),b=Number(input.s2.value),c=Number(input.s3.value);
+   out.s1.textContent=a.toFixed(2);out.s2.textContent=b.toFixed(2);out.s3.textContent=c.toFixed(2);
+   input.s2.max=a.toFixed(2);if(Number(input.s2.value)>a)input.s2.value=a.toFixed(2);
+   input.s3.max=Number(input.s2.value).toFixed(2);if(Number(input.s3.value)>Number(input.s2.value))input.s3.value=input.s2.value;
+   const aa=Number(input.s1.value),bb=Number(input.s2.value),cc=Number(input.s3.value);
+   dot.position.set(aa,bb,cc);sample.visible=pointToggle.checked;
+   setLine(projections[0],[[aa,bb,cc],[aa,bb,0]]);setLine(projections[1],[[aa,bb,0],[aa,0,0]]);setLine(projections[2],[[aa,0,0],[0,0,0]]);
+   chambers.forEach((ch,i)=>{ch.mesh.visible=i===0||all.checked;ch.outline.visible=i===0||all.checked;});
+   out.volume.textContent=`Vol(ordered region) = t³ / 3! = ${(t*t*t/6).toFixed(4)}`;
+   out.coords.textContent=`s₁=${(aa*t).toFixed(2)},  s₂=${(bb*t).toFixed(2)},  s₃=${(cc*t).toFixed(2)}  (so s₃ ≤ s₂ ≤ s₁)`;
+  }
+  input.t.addEventListener("input",update);for(const k of ["s1","s2","s3"])input[k].addEventListener("input",()=>{if(k==="s1"&&Number(input.s2.value)>Number(input.s1.value))input.s2.value=input.s1.value;if(k==="s2"&&Number(input.s3.value)>Number(input.s2.value))input.s3.value=input.s2.value;update()});
+  all.addEventListener("change",update);pointToggle.addEventListener("change",update);
+  function resize(){const w=Math.max(1,stage.clientWidth),h=Math.max(1,stage.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+  const ro=new ResizeObserver(resize);ro.observe(stage);resize();update();
+  root.querySelector("[data-reset]").addEventListener("click",()=>{input.t.value="1";input.s1.value="0.78";input.s2.value="0.49";input.s3.value="0.22";all.checked=false;pointToggle.checked=true;update();camera.position.set(2.35,1.85,2.55);controls.target.set(.48,.48,.48);controls.update()});
+  let frame;function draw(){frame=requestAnimationFrame(draw);controls.update();renderer.render(scene,camera)}draw();
+  root._dispose=()=>{cancelAnimationFrame(frame);ro.disconnect();controls.dispose();renderer.dispose();scene.traverse(o=>{o.geometry?.dispose?.();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material?.dispose?.()})};
+ }catch(err){console.error("Ordered simplex viewer:",err);say("The interactive 3D view could not start in this browser. It needs WebGL and access to the Three.js module. The inequalities and derivation above remain available in the text.")}
+}
+
 function showPost(p){
  document.getElementById("blog-intro").hidden=true;list.hidden=true;view.hidden=false;view.replaceChildren();
  const top=document.createElement("p");const back=document.createElement("a");back.href="blog.html";back.textContent="← All entries";top.append(back);view.append(top);
