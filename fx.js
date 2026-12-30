@@ -32,9 +32,9 @@ if(gl){
  const U=n=>gl.getUniformLocation(pr,n),T=U("t"),S=U("scroll"),A=U("asp"),M=U("m"),C=U("c");
  let tap=[0,0,-99],now=0;
  addEventListener("pointerdown",()=>tap=[tx*2.2,ty*1.6,now]);
- const dark=matchMedia("(prefers-color-scheme: dark)"),COL=U("col");
+ const COL=U("col");
  const draw=ms=>{
-  if(dark.matches)gl.uniform3f(COL,.93,.66,.48);else gl.uniform3f(COL,.48,.18,.11);
+  gl.uniform3f(COL,.48,.18,.11);
   const k=Math.min(devicePixelRatio||1,2),w=innerWidth*k|0,h=innerHeight*k|0;
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
   mx+=(tx-mx)*.06;my+=(ty-my)*.06;

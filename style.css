@@ -1,5 +1,5 @@
 
-:root{color-scheme:light;--ink:#2b241a;--red:#7a2e1d;--line:#cbbd9c}
+:root{color-scheme:only light;--ink:#2b241a;--red:#7a2e1d;--line:#cbbd9c}
 body{margin:0;background:#efe6d2;color:var(--ink);font:1.15rem/1.6 KaTeX_Main,"Latin Modern Roman",serif}
 main{position:relative;max-width:62rem;margin:auto;padding:3rem 1.25rem 4rem}
 header{text-align:center}
@@ -43,10 +43,3 @@ h2.in .hl{animation:up .7s cubic-bezier(.2,.8,.2,1) backwards}
 /* keep the background above any page colour, and text above it */
 #bg{z-index:0}
 main{z-index:1}
-@media (prefers-color-scheme:dark){
-:root{color-scheme:dark;--ink:#efe6d2;--red:#e8a57c;--line:#4a4030}
-body{background:#1a1611}
-.note{background:rgba(38,32,24,.85)}
-.quiet,.note small{color:#b7a98c}
-#days i{background:#3a3226}#days i.on{background:var(--red)}
-}
