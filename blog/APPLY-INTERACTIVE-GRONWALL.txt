@@ -1,0 +1,15 @@
+APPLYING THE INTERACTIVE GRONWALL FIGURE
+
+This is a focused patch for an existing GitHub Pages site. It does not replace your whole blog folder.
+
+1. Replace the repository-root blog.html with the blog.html in this package. This adds the 3D viewer to the trusted Markdown renderer. The site stylesheet is not changed.
+2. In the existing blog/ folder, replace the file named:
+   2026-12-31-gronwall-bellman-volterra-simplex.md
+   with the same path from this package.
+3. Add the new file:
+   blog/2026-12-31-a-proof-with-the-steps-left-in.md
+4. Keep every other existing file in blog/, including your earlier post and README.md.
+5. The former static SVG is no longer used. If you uploaded it already, you may delete blog/figures/gronwall-ordered-simplex.svg.
+6. Commit the changes. The interactive view loads the pinned Three.js module from jsDelivr, so visitors need a browser with WebGL and an internet connection.
+
+Interaction: drag to orbit, scroll/pinch to zoom, change t, move a sample point subject to the ordering constraints, and toggle the other five chambers.
