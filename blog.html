@@ -5,47 +5,110 @@
 <meta name="color-scheme" content="only light">
 <meta name="darkreader-lock">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Notes from the Work | Debargya Dinda</title>
-<meta name="description" content="Short research and study notes on mathematics, geometric control, dynamics and robotics.">
+<title>Blog | Debargya Dinda</title>
+<meta name="description" content="Occasional mathematical essays, derivations and research notes by Debargya Dinda.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
-<link rel="stylesheet" href="style.css?v=5">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<link rel="stylesheet" href="style.css?v=8">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
 </head>
 <body>
-<main style="max-width:44rem">
-<p><a href="index.html">Home</a> &nbsp; <a href="blog.html">All entries</a></p>
-<h1>Blog</h1>
-<article id="out"></article>
+<main style="max-width:48rem">
+<p><a href="index.html">Home</a> &nbsp; / &nbsp; <span>Blog</span></p>
+<div id="blog-intro">
+<h1 style="font-size:clamp(2.4rem,7vw,3.8rem)">Blog</h1>
+<p class="big">Occasional essays and mathematical explorations: ideas I have been trying to understand, derivations worth keeping, connections between subjects, and questions that are still open.</p>
+<p class="quiet">This is not a daily activity log. Posts appear when a line of thought has developed enough to be worth writing down. Some entries will be informal; longer technical notes live separately.</p>
+</div>
+<section id="post-list" aria-live="polite"><p class="quiet">Loading entries…</p></section>
+<article id="post-view" hidden></article>
+<footer><p><a href="index.html">Back to the homepage</a> &nbsp; <a href="https://github.com/debargyadinda/debargyadinda.github.io/tree/main/blog">Blog source</a></p></footer>
 </main>
 <script>
-// Write entries as files in the "blog" folder, named 2026-12-30-my-title.md
-const REPO="debargyadinda/debargyadinda.github.io",out=document.getElementById("out");
-const title=n=>n.replace(/^\d{4}-\d{2}-\d{2}-?|\.md$/gi,"").replace(/[-_]+/g," ")||"Entry";
-async function show(){
- const want=decodeURIComponent(location.hash.slice(1));
- try{
-  const r=await fetch(`https://api.github.com/repos/${REPO}/contents/blog`);
-  if(!r.ok&&r.status!==404)throw 0;
-  const files=r.ok?(await r.json()).filter(f=>/\.md$/i.test(f.name)).sort((a,b)=>b.name.localeCompare(a.name)):[];
-  const post=files.find(f=>f.name===want);
-  out.textContent="";
-  if(post){
-   const math=[],text=await (await fetch(post.download_url)).text();
-   const safe=text.replace(/\$\$[\s\S]+?\$\$|\$[^$\n]+\$/g,m=>`@@${math.push(m)-1}@@`);
-   out.innerHTML=`<p class="quiet">${post.name.slice(0,10)}</p>`+marked.parse(safe).replace(/@@(\d+)@@/g,(_,i)=>math[i].replace(/&/g,"&amp;").replace(/</g,"&lt;"));
-   renderMathInElement(out,{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}]});
-   scrollTo(0,0);return;
+const REPO="debargyadinda/debargyadinda.github.io";
+const API=`https://api.github.com/repos/${REPO}/contents/blog?ref=main`;
+const list=document.getElementById("post-list"),view=document.getElementById("post-view");
+let posts=[];
+const cleanValue=v=>String(v??"").trim().replace(/^['"]|['"]$/g,"");
+function parsePost(raw,file){
+ let body=raw,meta={};
+ const fm=raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?/);
+ if(fm){
+  for(const line of fm[1].split(/\r?\n/)){
+   const m=line.match(/^([\w-]+):\s*(.*)$/);if(!m)continue;
+   let value=cleanValue(m[2]);
+   if(m[1]==="tags") value=value.replace(/^\[|\]$/g,"").split(",").map(cleanValue).filter(Boolean);
+   meta[m[1]]=value;
   }
-  for(const f of files){
-   const a=document.createElement("a");a.className="note";a.href="#"+encodeURIComponent(f.name);a.textContent=title(f.name);
-   const d=document.createElement("small");d.textContent=f.name.slice(0,10);a.append(d);out.append(a);
-  }
-  if(!files.length)out.textContent="First entry coming soon.";
- }catch(e){out.innerHTML=`<a href="https://github.com/${REPO}/tree/main/blog">Read the entries on GitHub</a>`}
+  body=raw.slice(fm[0].length);
+ }
+ const date=meta.date||((file.name.match(/^(\d{4}-\d{2}-\d{2})/)||[])[1]||"");
+ const title=meta.title||file.name.replace(/^\d{4}-\d{2}-\d{2}-?/ ,"").replace(/\.md$/i,"").replace(/[-_]+/g," ")||"Untitled entry";
+ return {file,body,meta,date,title,category:meta.category||"Mathematical notes",summary:meta.summary||"",tags:Array.isArray(meta.tags)?meta.tags:[]};
 }
-addEventListener("hashchange",show);show();
+function dateLabel(s){if(!s)return "Undated";const d=new Date(s+"T00:00:00");return Number.isNaN(d.getTime())?s:d.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});}
+function showList(){
+ document.getElementById("blog-intro").hidden=false;view.hidden=true;list.hidden=false;list.replaceChildren();
+ document.title="Blog | Debargya Dinda";
+ if(!posts.length){list.innerHTML='<p class="quiet">There are no posts here yet. I will add entries when there is a derivation, connection or question worth developing into a post.</p>';return}
+ const heading=document.createElement("h2");heading.textContent="Entries";list.append(heading);
+ for(const p of posts){
+  const a=document.createElement("a");a.className="note";a.href="#"+encodeURIComponent(p.file.name);
+  const b=document.createElement("b");b.textContent=p.title;a.append(b);
+  const meta=document.createElement("small");meta.textContent=[dateLabel(p.date),p.category].filter(Boolean).join(" · ");a.append(meta);
+  if(p.summary){const s=document.createElement("p");s.className="quiet";s.textContent=p.summary;a.append(s)}
+  if(p.tags.length){const t=document.createElement("small");t.textContent="Topics: "+p.tags.join(" · ");a.append(t)}
+  list.append(a);
+ }
+}
+function insertMathPlaceholders(root,math){
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];
+ while(walker.nextNode())if(walker.currentNode.nodeValue.includes("MATHBLOCKTOKEN"))nodes.push(walker.currentNode);
+ for(const node of nodes){
+  const value=node.nodeValue,regex=/MATHBLOCKTOKEN(\d+)END/g,frag=document.createDocumentFragment();let last=0,m;
+  while((m=regex.exec(value))){if(m.index>last)frag.append(document.createTextNode(value.slice(last,m.index)));frag.append(document.createTextNode(math[Number(m[1])]||""));last=regex.lastIndex;}
+  if(last<value.length)frag.append(document.createTextNode(value.slice(last)));
+  node.replaceWith(frag);
+ }
+}
+function renderMarkdown(target,source){
+ const math=[];
+ const protectedSource=source.replace(/\$\$[\s\S]+?\$\$|\$[^$\n]+\$/g,m=>`MATHBLOCKTOKEN${math.push(m)-1}END`);
+ const template=document.createElement("template");
+ template.innerHTML=DOMPurify.sanitize(marked.parse(protectedSource));
+ insertMathPlaceholders(template.content,math);
+ target.replaceChildren(template.content);
+ renderMathInElement(target,{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}],throwOnError:false});
+ for(const a of target.querySelectorAll('a[href^="http"]')){a.target="_blank";a.rel="noopener noreferrer";}
+}
+function showPost(p){
+ document.getElementById("blog-intro").hidden=true;list.hidden=true;view.hidden=false;view.replaceChildren();
+ const top=document.createElement("p");const back=document.createElement("a");back.href="blog.html";back.textContent="← All entries";top.append(back);view.append(top);
+ const meta=document.createElement("p");meta.className="quiet";meta.textContent=[dateLabel(p.date),p.category,p.tags.join(" · ")].filter(Boolean).join("  /  ");view.append(meta);
+ const h=document.createElement("h1");h.style.fontSize="clamp(2rem,6vw,3.4rem)";h.textContent=p.title;view.append(h);
+ if(p.summary){const s=document.createElement("p");s.className="big";s.textContent=p.summary;view.append(s)}
+ const body=document.createElement("div");body.id="post-content";renderMarkdown(body,p.body);view.append(body);
+ const end=document.createElement("p");end.style.marginTop="3rem";const link=document.createElement("a");link.href="blog.html";link.textContent="← Back to all entries";end.append(link);view.append(end);
+ document.title=p.title+" | Debargya Dinda";
+ scrollTo({top:0,behavior:"instant"});
+}
+function route(){const wanted=decodeURIComponent(location.hash.slice(1));const p=posts.find(x=>x.file.name===wanted);if(p)showPost(p);else showList();}
+async function init(){
+ try{
+  const r=await fetch(API);if(!r.ok&&r.status!==404)throw new Error("Could not read the blog folder");
+  const files=r.ok?(await r.json()).filter(f=>f.type==="file"&&/\.md$/i.test(f.name)&&f.name.toLowerCase()!=="readme.md"):[];
+  const loaded=await Promise.all(files.map(async file=>{
+   try{const response=await fetch(file.download_url);if(!response.ok)throw new Error();return parsePost(await response.text(),file)}
+   catch(e){return parsePost("",file)}
+  }));
+  posts=loaded.sort((a,b)=>b.date.localeCompare(a.date)||b.file.name.localeCompare(a.file.name));
+  route();
+ }catch(e){list.innerHTML=`<p class="quiet">The entries could not be loaded right now. <a href="https://github.com/${REPO}/tree/main/blog">Open the blog folder on GitHub</a>.</p>`}
+}
+addEventListener("hashchange",route);
+addEventListener("DOMContentLoaded",init,{once:true});
 </script>
 <script src="fx.js?v=4"></script>
 </body>

@@ -9,11 +9,11 @@
 <title>Debargya Dinda</title>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Debargya Dinda">
-<meta property="og:description" content="Independent mathematical study and technical notes in geometric control, nonlinear dynamics, robotics and robust control.">
+<meta property="og:description" content="Mathematical study, derivations and research writing in geometric control, nonlinear dynamics, robotics and applied mathematics.">
 <meta property="og:url" content="https://debargyadinda.github.io/">
 <meta property="og:image" content="https://debargyadinda.github.io/og.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="description" content="Debargya Dinda — mathematical study and technical notes in geometric control, nonlinear dynamics, mechanics, robotics and robust control.">
+<meta name="description" content="Debargya Dinda — mathematical study, derivations and research writing in geometric control, nonlinear dynamics, mechanics, robotics and applied mathematics.">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <link rel="stylesheet" href="style.css?v=7">
@@ -25,7 +25,7 @@
 <p>M.Tech. in Intelligent Control and Instrumentation<br>Department of Electrical Engineering, IIT (ISM) Dhanbad</p>
 <p>Applied mathematics, geometric control and mathematically grounded robotics.</p>
 <p>Email: <a href="mailto:26mt0164@iitism.ac.in">26mt0164@iitism.ac.in</a> &nbsp; <a href="https://github.com/debargyadinda">GitHub</a></p>
-<nav><a href="#work">Selected work</a><a href="#interests">Research interests</a><a href="#daily">Daily notes</a><a href="#papers">Technical notes</a><a href="blog.html">Blog</a></nav>
+<nav><a href="#work">Selected work</a><a href="#interests">Research interests</a><a href="#notes">Longer notes</a><a href="blog.html">Blog</a></nav>
 </header>
 <section id="recent"><h2>Recent uploads</h2><div id="recentList"></div></section>
 <section id="work"><h2>Selected work</h2><div class="cols">
@@ -44,54 +44,40 @@
 <div class="note"><b>Robust control and uncertainty</b><small>Closed-loop sensitivity, uncertainty propagation, sensitivity tubes, robust planning and predictive control.</small></div>
 <div class="note"><b>Continuum and soft robotics</b><small>Cosserat rod mechanics, elastic stability, reduced-order models and control of deformable robotic systems.</small></div>
 </div></section>
-<div class="cols">
-<section><h2>Daily notes</h2><p class="quiet">A date-indexed record of reading, derivations and things I am working through.</p><div id="days" aria-label="Days with notes, last 26 weeks"></div><div id="daily"></div></section>
-<section><h2>Longer notes and manuscripts</h2><p class="quiet">Study notes and working documents live here. They are distinguished from peer-reviewed publications; each item should be read according to its own status.</p><div id="papers"></div></section>
-</div>
-<section class="tall"><h2>Blog</h2><p class="big">Short entries on what I worked on, where I got stuck and what I understood.</p>
-<p><a class="btn" href="blog.html" target="_blank">Read the daily blog</a></p></section>
+<section id="notes"><h2>Longer notes and manuscripts</h2>
+<p class="quiet">Study notes, extended derivations and working manuscripts. These are kept distinct from peer-reviewed publications and labelled according to their actual status.</p>
+<div id="papers"></div></section>
+<section id="blog" class="tall"><h2>Blog</h2>
+<p class="big">An occasional journal of mathematical work: ideas I have been trying to understand, derivations worth keeping, and questions that remain open. Not a daily log; posts appear when there is something useful to write down.</p>
+<p><a class="btn" href="blog.html">Browse the blog</a></p></section>
 <footer><p>Email: <a href="mailto:26mt0164@iitism.ac.in">26mt0164@iitism.ac.in</a></p>
 <p><a href="https://github.com/debargyadinda">GitHub</a> &nbsp; <a id="li" hidden>LinkedIn</a></p></footer>
 </main>
 <script>
-const LINKEDIN=""; // paste your profile link between the quotes
+const LINKEDIN=""; // Add your LinkedIn profile URL here, or leave blank.
 if(LINKEDIN){const l=document.getElementById("li");l.href=LINKEDIN;l.hidden=false}
-// Nothing to edit here. Upload PDFs to the folders "daily" and "papers".
-// Name them like 2026-12-30-grushin-geodesics.pdf
 const REPO="debargyadinda/debargyadinda.github.io";
-const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-function calendar(dates){
- const d=new Date();d.setDate(d.getDate()-d.getDay()-175);
- const box=document.getElementById("days");box.textContent="";
- for(const now=new Date();d<=now;d.setDate(d.getDate()+1)){
-  const href=dates.get(iso(d)),c=document.createElement(href?"a":"i");c.title=iso(d);
-  if(href){c.className="on";c.href=href;c.target="_blank";c.setAttribute("aria-label","Open notes from "+iso(d))}box.append(c);
- }
-}
-async function load(folder){
- const box=document.getElementById(folder);
- let files=[];
+async function loadLongerNotes(){
+ const box=document.getElementById("papers");
  try{
-  const r=await fetch(`https://api.github.com/repos/${REPO}/contents/${folder}`);
-  if(!r.ok&&r.status!==404)throw 0;
-  if(r.ok)files=(await r.json()).filter(f=>/\.pdf$/i.test(f.name));
- }catch(e){box.innerHTML=`<p><a href="https://github.com/${REPO}/tree/main/${folder}">Browse these notes on GitHub</a></p>`;return}
- files.sort((a,b)=>b.name.localeCompare(a.name));
- const dates=new Map();
- for(const f of files){
-  const m=f.name.match(/^(\d{4}-\d{2}-\d{2})-?(.*)\.pdf$/i);
-  const a=document.createElement("a");a.className="note";a.href=folder+"/"+encodeURIComponent(f.name);
-  a.textContent=(m?m[2]:f.name.slice(0,-4)).replace(/[-_]+/g," ")||"Notes";
-  if(m){if(!dates.has(m[1]))dates.set(m[1],a.href);const s=document.createElement("small");s.textContent=new Date(m[1]+"T00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});a.append(s)}
-  box.append(a);
- }
- if(!files.length&&folder!=="daily")box.innerHTML='<p class="quiet">First notes coming soon.</p>';
- if(folder==="daily")calendar(dates);
+  const r=await fetch(`https://api.github.com/repos/${REPO}/contents/papers`);
+  if(!r.ok&&r.status!==404)throw new Error("GitHub API request failed");
+  const files=r.ok?(await r.json()).filter(f=>f.type==="file"&&/\.pdf$/i.test(f.name)):[];
+  files.sort((a,b)=>b.name.localeCompare(a.name));
+  if(!files.length){box.innerHTML='<p class="quiet">Longer notes will appear here as they are ready.</p>';return}
+  for(const f of files){
+   const m=f.name.match(/^(\d{4}-\d{2}-\d{2})-?(.*)\.pdf$/i);
+   const a=document.createElement("a");a.className="note";a.href="papers/"+encodeURIComponent(f.name);
+   const title=(m?m[2]:f.name.replace(/\.pdf$/i,"" )).replace(/[-_]+/g," ")||"Study notes";
+   const b=document.createElement("b");b.textContent=title;a.append(b);
+   const small=document.createElement("small");small.textContent=m?"Study note · "+new Date(m[1]+"T00:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"}):"Study note";a.append(small);
+   box.append(a);
+  }
+ }catch(e){box.innerHTML=`<p class="quiet"><a href="https://github.com/${REPO}/tree/main/papers">Browse the longer notes on GitHub</a></p>`}
 }
-calendar(new Map());load("daily");load("papers");
-
+loadLongerNotes();
 </script>
 <script src="fx.js?v=4"></script>
-<script src="recent.js?v=2"></script>
+<script src="recent.js?v=3"></script>
 </body>
 </html>
