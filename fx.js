@@ -22,8 +22,8 @@ if(gl){
   gl_PointSize=(2.+z*3.)*3./w;
   a=.16+max(z,0.)*.55;
  }`));
- gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`precision mediump float;varying float a;
- void main(){if(length(gl_PointCoord-.5)>.5)discard;gl_FragColor=vec4(.48,.18,.11,1)*a;}`));
+ gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,`precision mediump float;uniform vec3 col;varying float a;
+ void main(){if(length(gl_PointCoord-.5)>.5)discard;gl_FragColor=vec4(col,1)*a;}`));
  gl.linkProgram(pr);gl.useProgram(pr);
  const d=[];for(let i=0;i<=150;i++)for(let j=0;j<=100;j++)d.push(i/150*7-3.5,j/100*5-2.5);
  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);
@@ -32,7 +32,9 @@ if(gl){
  const U=n=>gl.getUniformLocation(pr,n),T=U("t"),S=U("scroll"),A=U("asp"),M=U("m"),C=U("c");
  let tap=[0,0,-99],now=0;
  addEventListener("pointerdown",()=>tap=[tx*2.2,ty*1.6,now]);
+ const dark=matchMedia("(prefers-color-scheme: dark)"),COL=U("col");
  const draw=ms=>{
+  if(dark.matches)gl.uniform3f(COL,.93,.66,.48);else gl.uniform3f(COL,.48,.18,.11);
   const k=Math.min(devicePixelRatio||1,2),w=innerWidth*k|0,h=innerHeight*k|0;
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
   mx+=(tx-mx)*.06;my+=(ty-my)*.06;

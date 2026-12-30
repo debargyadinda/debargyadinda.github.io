@@ -40,3 +40,13 @@ nav a{margin:0 .7rem}
 h2.in .hl{animation:up .7s cubic-bezier(.2,.8,.2,1) backwards}
 .hl:hover{translate:0 -.3em;scale:1.25;color:var(--red)}
 .hl:hover+.hl,.hl:has(+.hl:hover){translate:0 -.15em;scale:1.1;color:var(--red)}
+/* keep the background above any page colour, and text above it */
+#bg{z-index:0}
+main{z-index:1}
+@media (prefers-color-scheme:dark){
+:root{color-scheme:dark;--ink:#efe6d2;--red:#e8a57c;--line:#4a4030}
+body{background:#1a1611}
+.note{background:rgba(38,32,24,.85)}
+.quiet,.note small{color:#b7a98c}
+#days i{background:#3a3226}#days i.on{background:var(--red)}
+}
