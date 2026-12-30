@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Debargya Dinda</title>
+<meta name="description" content="Debargya Dinda: daily study notes and papers in control theory, geometry and learning.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+<header>
+<h1>Debargya Dinda</h1>
+<p>M.Tech, Intelligent Control and Instrumentation<br>IIT ISM Dhanbad</p>
+<p>Applied mathematics, geometric control and mathematically grounded robotics.</p>
+<p>Email: <a href="mailto:26mt0164@iitism.ac.in">26mt0164@iitism.ac.in</a> &nbsp; <a href="https://github.com/debargyadinda">GitHub</a></p>
+<nav><a href="#daily">Daily notes</a><a href="#papers">Papers</a><a href="blog.html">Blog</a></nav>
+</header>
+<section class="tall"><h2>About me</h2>
+<p class="big">I am an M.Tech student in Intelligent Control and Instrumentation at IIT ISM Dhanbad, working towards research in applied mathematics and mathematically grounded robotics.</p>
+<p class="big">My interest is motion under constraint: which states a system can reach, which path there is shortest, and when a path stops being shortest. These questions join differential geometry to control.</p>
+<p class="big">This site is a running record of that work. Notes go up as I study, longer write-ups when a topic is ready, and the blog holds the thinking in between.</p>
+<div id="eq" style="margin:1.5rem 0;overflow-x:auto"></div></section>
+<script>if(window.katex)katex.render("\\dot q=\\sum_{i=1}^{m}u_i\\,X_i(q),\\qquad \\operatorname{Lie}_q\\{X_1,\\dots,X_m\\}=T_qM",document.getElementById("eq"),{displayMode:true,throwOnError:false})</script>
+<section><h2>What I work on and study</h2><div class="cols">
+<div class="note"><b>Current work</b><small>Grushin spaces, differential geometry, geometric control, rigid axle</small></div>
+</div></section>
+<div class="cols">
+<section><h2>Daily notes</h2><div id="days" aria-label="Days with notes, last 26 weeks"></div><div id="daily"></div></section>
+<section><h2>Papers and longer notes</h2><div id="papers"></div>
+<p class="quiet">Working on: Grushin spaces, geometric control, rigid axle.</p></section>
+</div>
+<section class="tall"><h2>Blog</h2><p class="big">Short entries on what I worked on, where I got stuck and what I understood.</p>
+<p><a class="btn" href="blog.html" target="_blank">Read the daily blog</a></p></section>
+<footer><p>Email: <a href="mailto:26mt0164@iitism.ac.in">26mt0164@iitism.ac.in</a></p>
+<p><a href="https://github.com/debargyadinda">GitHub</a> &nbsp; <a id="li" hidden>LinkedIn</a></p></footer>
+</main>
+<script>
+const LINKEDIN=""; // paste your profile link between the quotes
+if(LINKEDIN){const l=document.getElementById("li");l.href=LINKEDIN;l.hidden=false}
+// Nothing to edit here. Upload PDFs to the folders "daily" and "papers".
+// Name them like 2026-12-30-grushin-geodesics.pdf
+const REPO="debargyadinda/debargyadinda.github.io";
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function calendar(dates){
+ const d=new Date();d.setDate(d.getDate()-d.getDay()-175);
+ const box=document.getElementById("days");box.textContent="";
+ for(const now=new Date();d<=now;d.setDate(d.getDate()+1)){
+  const c=document.createElement("i");c.title=iso(d);
+  if(dates.has(iso(d)))c.className="on";box.append(c);
+ }
+}
+async function load(folder){
+ const box=document.getElementById(folder);
+ let files=[];
+ try{
+  const r=await fetch(`https://api.github.com/repos/${REPO}/contents/${folder}`);
+  if(!r.ok&&r.status!==404)throw 0;
+  if(r.ok)files=(await r.json()).filter(f=>/\.pdf$/i.test(f.name));
+ }catch(e){box.innerHTML=`<p><a href="https://github.com/${REPO}/tree/main/${folder}">Browse these notes on GitHub</a></p>`;return}
+ files.sort((a,b)=>b.name.localeCompare(a.name));
+ const dates=new Set();
+ for(const f of files){
+  const m=f.name.match(/^(\d{4}-\d{2}-\d{2})-?(.*)\.pdf$/i);
+  const a=document.createElement("a");a.className="note";a.href=folder+"/"+encodeURIComponent(f.name);
+  a.textContent=(m?m[2]:f.name.slice(0,-4)).replace(/[-_]+/g," ")||"Notes";
+  if(m){dates.add(m[1]);const s=document.createElement("small");s.textContent=new Date(m[1]+"T00:00").toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});a.append(s)}
+  box.append(a);
+ }
+ if(!files.length)box.innerHTML='<p class="quiet">First notes coming soon.</p>';
+ if(folder==="daily")calendar(dates);
+}
+calendar(new Set());load("daily");load("papers");
+
+</script>
+<script src="fx.js"></script>
+</body>
+</html>

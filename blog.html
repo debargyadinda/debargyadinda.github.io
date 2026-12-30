@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blog, Debargya Dinda</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+</head>
+<body>
+<main style="max-width:44rem">
+<p><a href="index.html">Home</a> &nbsp; <a href="blog.html">All entries</a></p>
+<h1>Blog</h1>
+<article id="out"></article>
+</main>
+<script>
+// Write entries as files in the "blog" folder, named 2026-12-30-my-title.md
+const REPO="debargyadinda/debargyadinda.github.io",out=document.getElementById("out");
+const title=n=>n.replace(/^\d{4}-\d{2}-\d{2}-?|\.md$/gi,"").replace(/[-_]+/g," ")||"Entry";
+async function show(){
+ const want=decodeURIComponent(location.hash.slice(1));
+ try{
+  const r=await fetch(`https://api.github.com/repos/${REPO}/contents/blog`);
+  if(!r.ok&&r.status!==404)throw 0;
+  const files=r.ok?(await r.json()).filter(f=>/\.md$/i.test(f.name)).sort((a,b)=>b.name.localeCompare(a.name)):[];
+  const post=files.find(f=>f.name===want);
+  out.textContent="";
+  if(post){
+   const math=[],text=await (await fetch(post.download_url)).text();
+   const safe=text.replace(/\$\$[\s\S]+?\$\$|\$[^$\n]+\$/g,m=>`@@${math.push(m)-1}@@`);
+   out.innerHTML=`<p class="quiet">${post.name.slice(0,10)}</p>`+marked.parse(safe).replace(/@@(\d+)@@/g,(_,i)=>math[i].replace(/&/g,"&amp;").replace(/</g,"&lt;"));
+   renderMathInElement(out,{delimiters:[{left:"$$",right:"$$",display:true},{left:"$",right:"$",display:false}]});
+   scrollTo(0,0);return;
+  }
+  for(const f of files){
+   const a=document.createElement("a");a.className="note";a.href="#"+encodeURIComponent(f.name);a.textContent=title(f.name);
+   const d=document.createElement("small");d.textContent=f.name.slice(0,10);a.append(d);out.append(a);
+  }
+  if(!files.length)out.textContent="First entry coming soon.";
+ }catch(e){out.innerHTML=`<a href="https://github.com/${REPO}/tree/main/blog">Read the entries on GitHub</a>`}
+}
+addEventListener("hashchange",show);show();
+</script>
+<script src="fx.js"></script>
+</body>
+</html>
