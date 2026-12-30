@@ -56,3 +56,6 @@ main{z-index:1}
 .note.fresh{position:relative;padding-right:3.6rem}
 .note.fresh::after{float:none;position:absolute;top:.7rem;right:1rem}
 #brand{background:#efe6d2cc;padding:0 .4rem;margin-left:-.4rem}
+#days a{display:block}
+#days a.on{background:#3f8f4f;cursor:pointer}
+#days a.on:hover,#days a.on:focus-visible{outline:2px solid var(--ink)}
